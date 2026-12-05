@@ -296,8 +296,16 @@
     let body = '';
     const hasImages = item.type === 'comparison' && M.safeImageHref(item.beforeImage) && M.safeImageHref(item.afterImage);
     if (item.type === 'comparison') {
-      const sideHTML = (side,label) => `<div><h4>${label}</h4>${item[side] ? `<p>${esc(item[side])}</p>` : ''}${hasImages ? `<figure class="comparison-screenshot"><a href="${esc(item[side + 'Image'])}" data-image-preview="${esc(item[side + 'Alt'])}" rel="noopener noreferrer" aria-haspopup="dialog" aria-label="${label}. Увеличить снимок"><img src="${esc(item[side + 'Image'])}" alt="${esc(item[side + 'Alt'])}" loading="lazy" decoding="async"></a><figcaption>Нажмите на снимок, чтобы увеличить.</figcaption></figure>` : ''}</div>`;
-      body = `<div class="comparison-grid${hasImages ? ' has-images' : ''}">${sideHTML('before','Было')}${sideHTML('after','Стало')}</div>`;
+      const fullPage = hasImages && item.fullPage === true;
+      const screenshot = (side,label) => {
+        const image = esc(item[side + 'Image']), alt = esc(item[side + 'Alt']);
+        const action = fullPage ? 'Открыть полный снимок в новой вкладке' : 'Увеличить снимок';
+        const attributes = fullPage ? 'target="_blank"' : `data-image-preview="${alt}" aria-haspopup="dialog"`;
+        const caption = fullPage ? 'Нажмите, чтобы открыть полный снимок в новой вкладке.' : 'Нажмите на снимок, чтобы увеличить.';
+        return `<figure class="comparison-screenshot"><a href="${image}" ${attributes} rel="noopener noreferrer" aria-label="${label}. ${action}"><img src="${image}" alt="${alt}" loading="lazy" decoding="async"></a><figcaption>${caption}</figcaption></figure>`;
+      };
+      const sideHTML = (side,label) => `<div><h4>${label}</h4>${item[side] ? `<p>${esc(item[side])}</p>` : ''}${hasImages ? screenshot(side,label) : ''}</div>`;
+      body = `<div class="comparison-grid${hasImages ? ' has-images' : ''}${fullPage ? ' full-page-comparison' : ''}">${sideHTML('before','Было')}${sideHTML('after','Стало')}</div>`;
     }
     if (item.type === 'table') body = tableHTML(item);
     return `<details class="evidence-block"${hasImages || item.type === 'table' ? ' open' : ''}><summary>${esc(item.label)}</summary><div class="evidence-content">${item.text ? `<p class="evidence-intro">${esc(item.text)}</p>` : ''}${body}</div></details>`;
