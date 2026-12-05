@@ -366,7 +366,6 @@
           if (own(evidence,'text')) check(typeof evidence.text === 'string', `${label}: неверное описание подтверждения.`);
           check(['link','comparison','table'].includes(evidence.type), `${label}: неизвестное подтверждение.`);
           if (evidence.type === 'link') check(!!safeHref(evidence.url), `${label}: небезопасное подтверждение.`);
-          if (own(evidence,'fullPage')) check(typeof evidence.fullPage === 'boolean' && evidence.type === 'comparison' && !!safeImageHref(evidence.beforeImage) && !!safeImageHref(evidence.afterImage), `${label}: для сравнения всей страницы нужны два изображения.`);
           if (evidence.type === 'comparison' && (own(evidence,'beforeImage') || own(evidence,'afterImage'))) {
             check(!!safeImageHref(evidence.beforeImage) && !!safeImageHref(evidence.afterImage), `${label}: сравнение должно содержать два изображения внутри evidence.`);
             check(['beforeAlt','afterAlt'].every(key => typeof evidence[key] === 'string' && evidence[key].trim()), `${label}: у снимков отсутствует описание.`);
