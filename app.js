@@ -420,6 +420,7 @@
   closeOnBackdrop(imageDialog,() => imageDialog.close());
   $('close-image').addEventListener('click',() => imageDialog.close());
   imageDialog.addEventListener('close',() => {
+    if (imageDialog.open) return;
     $('expanded-image').removeAttribute('src');
     imageDialog.classList.remove('image-dialog--full');
     if (imageOpener?.isConnected) imageOpener.focus({preventScroll:true});
