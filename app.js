@@ -19,14 +19,16 @@
   const state = {month:M.defaultMonth(data),tab:'works',detail:null,filters:{search:'',direction:'',trend:'all'},limit:25,engine:'yandex',cohort:'all',trafficSeries:['total','google']};
   let view = null, summary = null, report = null, positionColumns = null, renderedMonth = null, currentDetail = null, lastOpener = null;
   const imageDialog = $('image-dialog');
+  const imageBody = imageDialog.querySelector('.image-dialog-body');
   let imageOpener = null;
   function linkHTML(item) {
     const href = M.safeHref(item.url);
     const label = esc(item.label || item.url);
     if (!href) return esc(item.label || 'Ссылка недоступна');
-    const isImage = M.safeImageHref(href);
-    const attrs = isImage ? `data-image-preview="${label}" aria-haspopup="dialog"` : 'target="_blank"';
-    return `<a href="${esc(href)}" ${attrs} rel="noopener noreferrer">${label}${isImage?'':icon('external')}</a>`;
+    if (M.safeImageHref(href)) {
+      return `<button type="button" class="image-resource" data-image-src="${esc(href)}" data-image-preview="${label}" aria-haspopup="dialog">${label}</button>`;
+    }
+    return `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${label}${icon('external')}</a>`;
   }
   function readRoute() {
     const url = new URL(location.href), month = url.searchParams.get('month'), tab = url.hash.slice(1);
@@ -299,10 +301,7 @@
       const fullPage = hasImages && item.fullPage === true;
       const screenshot = (side,label) => {
         const image = esc(item[side + 'Image']), alt = esc(item[side + 'Alt']);
-        const action = fullPage ? 'Открыть полный снимок в новой вкладке' : 'Увеличить снимок';
-        const attributes = fullPage ? 'target="_blank"' : `data-image-preview="${alt}" aria-haspopup="dialog"`;
-        const caption = fullPage ? 'Нажмите, чтобы открыть полный снимок в новой вкладке.' : 'Нажмите на снимок, чтобы увеличить.';
-        return `<figure class="comparison-screenshot"><a href="${image}" ${attributes} rel="noopener noreferrer" aria-label="${label}. ${action}"><img src="${image}" alt="${alt}" loading="lazy" decoding="async"></a><figcaption>${caption}</figcaption></figure>`;
+        return `<figure class="comparison-screenshot"><button type="button" data-image-src="${image}" data-image-preview="${alt}"${fullPage ? ' data-full-page-image' : ''} aria-haspopup="dialog" aria-label="${label}. Увеличить снимок"><img src="${image}" alt="${alt}" loading="lazy" decoding="async"></button><figcaption>Нажмите на снимок, чтобы увеличить.</figcaption></figure>`;
       };
       const sideHTML = (side,label) => `<div><h4>${label}</h4>${item[side] ? `<p>${esc(item[side])}</p>` : ''}${hasImages ? screenshot(side,label) : ''}</div>`;
       body = `<div class="comparison-grid${hasImages ? ' has-images' : ''}${fullPage ? ' full-page-comparison' : ''}">${sideHTML('before','Было')}${sideHTML('after','Стало')}</div>`;
@@ -355,15 +354,16 @@
     });
   });
   document.addEventListener('click',event => {
-    const image = event.target.closest('a[data-image-preview]');
-    const imageSource = image && M.safeImageHref(image.getAttribute('href'));
-    if (imageSource && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
-      event.preventDefault();
+    const image = event.target.closest('button[data-image-src]');
+    const imageSource = image && M.safeImageHref(image.dataset.imageSrc);
+    if (imageSource) {
       imageOpener = image;
+      imageDialog.classList.toggle('image-dialog--full', image.hasAttribute('data-full-page-image'));
       $('image-dialog-title').textContent = image.dataset.imagePreview || 'Снимок экрана';
       $('expanded-image').alt = image.dataset.imagePreview || '';
       $('expanded-image').src = imageSource;
       imageDialog.showModal();
+      imageBody.scrollTop = 0;
       return;
     }
     const work = event.target.closest('[data-work]'); if (work) { lastOpener = work; navigate({detail:work.dataset.work}); return; }
@@ -421,7 +421,8 @@
   $('close-image').addEventListener('click',() => imageDialog.close());
   imageDialog.addEventListener('close',() => {
     $('expanded-image').removeAttribute('src');
-    if (dialog.open && imageOpener?.isConnected) imageOpener.focus({preventScroll:true});
+    imageDialog.classList.remove('image-dialog--full');
+    if (imageOpener?.isConnected) imageOpener.focus({preventScroll:true});
     imageOpener = null;
   });
   function restoreRoute() { navigate(readRoute(),{replace:true}); }

@@ -10,10 +10,10 @@
   <link rel="preload" href="assets/fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css?v=cc033ab2f32f">
   <link rel="stylesheet" href="results.css?v=7ad9f607c565">
-  <link rel="stylesheet" href="adapt.css?v=228f163e571b">
+  <link rel="stylesheet" href="adapt.css?v=1e97429c5f3e">
   <script src="report-data.js?v=f9bba068be47" defer></script>
   <script src="model.js?v=99a39ba51991" defer></script>
-  <script src="app.js?v=d4a25c4ce5c7" defer></script>
+  <script src="app.js?v=5d338a09cc49" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#report-content">К содержанию отчёта</a>
@@ -44,7 +44,7 @@
       <h2 id="image-dialog-title">Снимок экрана</h2>
       <button type="button" id="close-image" class="icon-button" aria-label="Закрыть снимок" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
-    <div class="image-dialog-body"><img id="expanded-image" alt=""></div>
+    <div class="image-dialog-body" role="region" aria-label="Область просмотра снимка" tabindex="0"><img id="expanded-image" alt=""></div>
   </dialog>
   <p id="announcement" class="sr-only" role="status" aria-live="polite"></p>
 </body>

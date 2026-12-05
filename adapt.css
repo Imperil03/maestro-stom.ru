@@ -123,20 +123,26 @@
 .comparison-grid.has-images{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
 .comparison-grid.has-images>div{min-width:0}
 .comparison-screenshot{margin:16px 0 0}
-.comparison-screenshot>a{display:block;border:1px solid var(--line);border-radius:8px;overflow:hidden;cursor:zoom-in}
-.comparison-screenshot>a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.comparison-screenshot>button{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:transparent;cursor:zoom-in}
+.comparison-screenshot>button:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
 .comparison-screenshot img{display:block;width:100%;max-width:100%;height:auto}
 .comparison-screenshot figcaption{margin-top:10px;color:var(--muted);font-size:12px;line-height:1.6}
 .full-page-comparison .comparison-screenshot img{max-height:360px;object-fit:contain;background:var(--page)}
+.image-resource{padding:0;border:0;background:none;color:var(--accent);text-decoration:underline;text-underline-offset:5px;text-align:start}
 .detail-dialog.image-dialog{
   width:fit-content;height:fit-content;max-width:calc(100% - 32px);max-height:calc(100dvh - 32px);
   margin:auto;border-radius:12px;overflow:hidden;
 }
 .detail-dialog.image-dialog[open]{animation:none}
+body:has(.image-dialog[open]){overflow:hidden}
 .image-dialog .drawer-header{align-items:center;padding:12px 18px;background:#fff}
-.image-dialog .drawer-header h2{font-size:clamp(14px,2vw,18px);line-height:1.45}
-.image-dialog-body{min-height:0;overflow:auto;display:grid;place-items:center;background:var(--page)}
+.image-dialog .drawer-header h2{font-size:clamp(14px,2vw,18px);line-height:1.45;overflow-wrap:anywhere}
+.image-dialog-body{min-height:0;overflow:auto;overscroll-behavior:contain;display:grid;place-items:center;background:var(--page)}
+.image-dialog-body:focus-visible{outline-offset:-4px}
 .image-dialog-body img{display:block;max-width:100%;max-height:calc(100dvh - 130px);object-fit:contain}
+.detail-dialog.image-dialog--full{width:min(1440px,100%)}
+.image-dialog--full .image-dialog-body{display:block}
+.image-dialog--full .image-dialog-body img{width:100%;height:auto;max-height:none}
 @media(max-width:600px){.comparison-grid.has-images{grid-template-columns:minmax(0,1fr);gap:26px}.full-page-comparison .comparison-screenshot img{max-height:240px}}
 
 /* Card rows use the full reading width in narrower report windows. */
