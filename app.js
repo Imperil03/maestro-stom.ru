@@ -85,7 +85,7 @@
         <div class="kpi-values kpi-values--dated">
           <time class="kpi-period kpi-baseline-date" datetime="${baseline}">${trafficDate(baseline)}</time>
           <span class="number before">${number(metric.before)}</span>
-          <time class="kpi-period kpi-latest-date" datetime="${latest}">${trafficDate(latest)}</time>
+          <time class="kpi-period kpi-latest-date" datetime="${latest}" title="${esc(summary.after.sourceLabel)}">${trafficDate(latest)}</time>
           <div class="kpi-current">
             <span class="number ${trend}">${number(metric.after)}</span>
             <span class="kpi-delta ${trend}" title="Разница между датами" aria-label="Разница между датами ${signed(delta)}">${signed(delta)}</span>
@@ -140,7 +140,8 @@
     const percent = before[key] ? delta / before[key] * 100 : null;
     const unit = {one:'визит',few:'визита',many:'визитов'}[visitCount.select(Math.abs(delta))];
     const change = percent === null ? 'Нет сопоставимой базы' : signed(percent) + '%';
-    return `<div class="traffic-metric"><h4>${label}</h4><div class="traffic-totals"><span>${number(before[key])}</span>${icon('arrow')}<strong>${number(after[key])}</strong></div><p class="${delta>0?'positive':delta<0?'negative':'neutral'}"><strong class="traffic-delta-number">${change}</strong><span>${compact?'':' · '}${signed(delta)} ${unit}</span></p></div>`;
+    const heading = label ? `<h4>${label}</h4>` : '';
+    return `<div class="traffic-metric">${heading}<div class="traffic-totals"><span>${number(before[key])}</span>${icon('arrow')}<strong>${number(after[key])}</strong></div><p class="${delta>0?'positive':delta<0?'negative':'neutral'}"><strong class="traffic-delta-number">${change}</strong><span>${compact?'':' · '}${signed(delta)} ${unit}</span></p></div>`;
   }
   function trafficWeekText(week) {
     const split = Number.isInteger(week.google) ? ` · Google ${number(week.google)}` : '';
@@ -185,7 +186,7 @@
     const labeled = periods.map((week,i)=>({week,i})).filter(({i})=>monthlySlices || i===0 || i===last || (i%labelStep===0 && last-i>1));
     const labels = labeled.map(({week,i},labelIndex)=>{
       const nearEdge = !monthlySlices && !split && labeled.length>3 && (labelIndex===1 || labelIndex===labeled.length-2);
-      const anchor = i===0 ? 'start' : i===last ? 'end' : 'middle';
+      const anchor = monthlySlices ? 'middle' : i===0 ? 'start' : i===last ? 'end' : 'middle';
       const label = monthlySlices ? M.monthLabel(week.from.slice(0,7),false).slice(0,3) : trafficDate(week.from);
       return `<text class="traffic-axis-label${nearEdge?' traffic-date-near-edge':''}" x="${axisX(x(i))}" y="${axisY(height-(split?12:7))}" text-anchor="${anchor}">${label}</text>`;
     }).join('');
@@ -194,7 +195,7 @@
       const lastFact = observations.length - 1;
       const peak = observations.reduce((index, period, i) => period.total > observations[index].total ? i : index,0);
       const valueLabel = (i, value, projected = false) => {
-        const anchor = i === 0 ? 'start' : i >= lastFact ? 'end' : 'middle';
+        const anchor = monthlySlices ? 'middle' : i === 0 ? 'start' : i >= lastFact ? 'end' : 'middle';
         const dx = anchor === 'start' ? 6 : anchor === 'end' ? -4 : 0;
         const position = y(value);
         const below = !monthlySlices && (position < pad.top + 14 || (forecast && i === lastFact && position < height - 42));
@@ -208,32 +209,34 @@
       ? `<div class="traffic-series-switch" role="group" aria-label="Ряды недельного графика">${keys.map(key=>`<button type="button" data-traffic-series="${key}" aria-pressed="${state.trafficSeries.includes(key)}"><i class="series-key key-${key}" aria-hidden="true"></i>${names[key]}</button>`).join('')}</div>`
       : `<div class="traffic-legend"><span><i class="series-key" aria-hidden="true"></i>Факт</span>${forecast?'<span><i class="series-key key-forecast" aria-hidden="true"></i>Прогноз</span>':''}</div>`;
     const readout = split ? `<p class="traffic-point-readout" id="traffic-point-readout" aria-live="polite">${esc(trafficWeekText(periods.at(-1)))}</p>` : '';
-    const caption = monthlySlices ? `Визиты из поиска с 1 по ${Number(monthlySlices.at(-1).to.slice(8))} число каждого месяца` : 'Визиты из поиска по неделям';
-    return `<figure class="traffic-weekly-figure"><figcaption>${caption}</figcaption>${monthlySlices?'':legend}<div class="traffic-chart-scroll" role="region" tabindex="0" aria-label="${caption}">${yAxis}<svg class="traffic-weekly-chart"${split?` viewBox="${viewBox}"`:''} role="group" aria-label="${caption}">${grid}${split?yLabels:''}${lines}${projection}${labels}${values}</svg></div>${readout}</figure>`;
+    const caption = monthlySlices ? `Поисковый трафик по месяцам, с 1 по ${Number(monthlySlices.at(-1).to.slice(8))} число` : 'Визиты из поиска по неделям';
+    const figureHeader = monthlySlices ? '' : `<figcaption>${caption}</figcaption>${legend}`;
+    return `<figure class="traffic-weekly-figure">${figureHeader}<div class="traffic-chart-scroll" role="region" tabindex="0" aria-label="${caption}">${yAxis}<svg class="traffic-weekly-chart"${split?` viewBox="${viewBox}"`:''} role="group" aria-label="${caption}">${grid}${split?yLabels:''}${lines}${projection}${labels}${values}</svg></div>${readout}</figure>`;
   }
   function trafficHTML() {
     const traffic = report.traffic;
     if (!traffic) return '';
     const slices = traffic.monthlySlices;
     if (!slices && (!traffic.periods || !traffic.weeks?.length)) return `<section class="traffic-card surface"><div><h3>Поисковый трафик</h3><p class="traffic-value">${number(traffic.visits)}<span>визитов</span></p></div></section>`;
-    const {baseline,before,after} = slices ? {before:slices.at(-2),after:slices.at(-1)} : traffic.periods;
+    if (slices) {
+      const metric = trafficMetric('',slices.at(-2),slices.at(-1),'total',true);
+      return `<section class="traffic-card traffic-report traffic-total-only traffic-monthly surface" aria-labelledby="traffic-heading">
+        <div class="traffic-report-heading"><h3 id="traffic-heading">Поисковый трафик</h3>${metric}</div>
+        ${trafficChart(traffic,false)}
+      </section>`;
+    }
+    const {baseline,before,after} = traffic.periods;
     const split = Number.isInteger(after.google);
-    const label = slices ? `${trafficPeriod(before)} → ${trafficPeriod(after)}` : baseline?'К первым четырём неделям июня':'Все поисковые системы';
+    const label = baseline?'К первым четырём неделям июня':'Все поисковые системы';
     const main = trafficMetric(label,baseline||before,after,'total',!split);
     const second = split ? trafficMetric('Google',before,after,'google') : '';
-    const csvLabel = slices ? 'Скачать данные Метрики (CSV)' : 'Скачать данные о поисковом трафике (CSV)';
+    const csvLabel = 'Скачать данные о поисковом трафике (CSV)';
     const csv = M.safeHref(traffic.csv) ? `<p class="traffic-csv">${linkHTML({url:traffic.csv,label:csvLabel})}</p>` : '';
     return `<section class="traffic-card traffic-report${split?'':' traffic-total-only'} surface" aria-labelledby="traffic-heading"><div class="traffic-report-heading"><h3 id="traffic-heading">Поисковый трафик</h3></div><div class="traffic-metric-grid">${main}${second}</div>${trafficChart(traffic,split)}${csv}</section>`;
   }
   function scopeHTML() {
     if(!report.rankings?.cohorts?.length||!view||view.pending)return '';
     return `<section class="rank-scope surface" aria-label="Выборка запросов"><div class="scope-options" role="group" aria-label="Выборка запросов"><button type="button" data-rank-scope="all" aria-pressed="${state.cohort==='all'}">Все запросы</button>${report.rankings.cohorts.map(c=>`<button type="button" data-rank-scope="${esc(c.id)}" aria-pressed="${state.cohort===c.id}">${esc(c.label)}</button>`).join('')}</div></section>`;
-  }
-  function recheckHTML() {
-    const recheck = report.rankings?.recheck;
-    if (!recheck || !view.stats.yandex.pairedTotal) return '';
-    const link = linkHTML({url:recheck.csv,label:'Скачать результаты перепроверки (CSV)'});
-    return `<aside class="rank-recheck"><p>${esc(recheck.text)}</p><p class="traffic-csv">${link}</p></aside>`;
   }
   function rankCell(value, archive = false) {
     if (value === undefined || value === null || value === '' || value === '—' || value === '--') return '<span class="rank-value rank-other rank-placeholder" title="101 — условное значение: нет данных или вне проверки">101</span>';
@@ -295,7 +298,7 @@
     if(report.conclusions.length)intro+=report.conclusions.map(detailParagraphsHTML).join('');
     const heading=`<div class="results-heading"><h2>Результаты за ${M.monthLabel(state.month).toLowerCase()}</h2>${intro?`<div class="results-intro">${intro}</div>`:''}</div>`;
     if (report.archive || (view && !view.pending)) {
-      return heading + trafficHTML() + scopeHTML() + engineKpisHTML() + recheckHTML() + (summary ? '' : rankCharts()) + queryTableHTML();
+      return heading + trafficHTML() + scopeHTML() + engineKpisHTML() + (summary ? '' : rankCharts()) + queryTableHTML();
     }
     return heading + trafficHTML() + (view ? queryTableHTML() : pendingHTML('results'));
   }
