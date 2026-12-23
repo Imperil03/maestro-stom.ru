@@ -51,6 +51,8 @@
 .initial-positions .competitor-rank{color:var(--muted)}
 .rank-label-short{display:none}
 .rank-scope{padding:24px 32px;margin:32px 0 24px;display:flex;align-items:center}
+.rank-recheck{margin:0 0 28px;font-size:15px;line-height:1.65;max-width:86ch}
+.rank-recheck .traffic-csv{margin-top:8px;font-size:13px}
 .scope-options{display:flex;gap:10px;flex-wrap:wrap}
 .scope-options button,.traffic-series-switch button{border:1px solid #d8ddeb;background:white;border-radius:8px;padding:12px 16px;min-height:48px;font-size:14px;font-weight:500;line-height:1.5}
 .scope-options button[aria-pressed=true]{color:var(--accent);border-color:#c7c2ee;background:var(--accent-soft)}
@@ -275,10 +277,16 @@
   .traffic-total-only .traffic-axis-label{font-size:10px}
   .traffic-value-label{font-size:10px}
   .engine-kpi-grid--dated .engine-kpi-card{padding:16px}
-  .engine-kpi-grid--dated .engine-kpi-metrics{gap:12px}
+  .engine-kpi-grid--dated .engine-kpi-metrics{gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
   .engine-kpi-grid--dated .engine-kpi-metric+.engine-kpi-metric{padding-left:12px}
   .kpi-values--dated{column-gap:8px}
+  .kpi-current{column-gap:4px}
+  .kpi-delta{padding-inline:4px}
   .engine-kpi-metric .kpi-values--dated .number{font-size:25px}
   .engine-kpi-metric .kpi-values--dated .number.before{font-size:18px}
 }
 @media(max-width:360px){.traffic-total-only .traffic-date-near-edge{display:none}}
+@media(max-width:370px){
+  .kpi-current{align-items:flex-start;flex-direction:column}
+  .kpi-values--dated{column-gap:5px}
+}

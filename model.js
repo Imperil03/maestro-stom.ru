@@ -26,6 +26,7 @@
       !Number.isNaN(Date.parse(value)) && new Date(value + 'T12:00:00Z').toISOString().slice(0,10) === value;
   }
   const forecastVisits = forecast => forecast.observed + forecast.days.reduce((sum, day) => sum + day.visits, 0);
+  const evidenceCsv = url => typeof url === 'string' && url.startsWith('evidence/') && url.endsWith('.csv') && safeHref(url) === url;
   function rankChange(before, after, comparable, isNew = false) {
     if (!comparable || after === undefined) return {kind:'no_data', amount:null};
     if (isNew || before === undefined) return {kind:'new', amount:null};
@@ -237,6 +238,10 @@
         }
       }
       if (report.rankings) {
+        if (report.rankings.recheck) {
+          const {text,csv} = report.rankings.recheck;
+          check(typeof text === 'string' && text.trim() && evidenceCsv(csv), `${label}: неверные данные повторной проверки позиций.`);
+        }
         if (own(report.rankings,'presentation')) {
           const presentation = report.rankings.presentation;
           check(presentation && typeof presentation === 'object' && !Array.isArray(presentation) && presentation.comparison === 'previous_month' && presentation.missingRank === 101, `${label}: неверное оформление дат и пропусков.`);
@@ -289,7 +294,24 @@
         const t = report.traffic;
         const validVisits = n => Number.isInteger(n) && n >= 0;
         check(validVisits(t.visits), `${label}: неверное число визитов.`);
-        if (['coverage','periods','weeks','csv','attribution','forecast'].some(k => own(t,k))) {
+        if (own(t,'monthlySlices')) {
+          const slices = t.monthlySlices;
+          check(evidenceCsv(t.csv) && typeof t.attribution === 'string' && t.attribution.trim(), `${label}: нет источника месячных срезов.`);
+          check(!t.weeks && !t.periods && !t.forecast, `${label}: смешаны разные форматы трафика.`);
+          check(Array.isArray(slices) && slices.length >= 2, `${label}: нужны как минимум два месячных среза.`);
+          if (Array.isArray(slices) && slices.length && validDate(label + '-01')) {
+            const last = slices.at(-1);
+            const cutoff = validDate(last?.to) ? last.to.slice(8) : '';
+            check(cutoff && last.to.slice(0,7) === label && last.total === t.visits, `${label}: неверный итог трафика.`);
+            for (const [i,period] of slices.entries()) {
+              const expected = new Date(label + '-01T00:00:00Z');
+              expected.setUTCMonth(expected.getUTCMonth() - (slices.length - 1 - i));
+              const start = expected.toISOString().slice(0,10);
+              check(period?.from === start && validDate(period.to) && period.to === start.slice(0,8) + cutoff
+                && validVisits(period.total), `${label}: несопоставимые даты или значения трафика.`);
+            }
+          }
+        } else if (['coverage','periods','weeks','csv','attribution','forecast'].some(k => own(t,k))) {
           const day = date => validDate(date) ? Date.parse(date+'T00:00:00Z') / 86400000 : NaN;
           const channels = ['yandex','google','other'];
           const {before,after,baseline} = t.periods || {};
@@ -300,7 +322,7 @@
             (split ? p.total === p.yandex + p.google + p.other : channels.every(k => !own(p,k)));
           check(validDate(t.coverage?.from) && validDate(t.coverage?.to) && t.coverage.from <= t.coverage.to,`${label}: неверный период трафика.`);
           check(typeof t.attribution === 'string' && t.attribution.trim(),`${label}: отсутствует атрибуция трафика.`);
-          check(typeof t.csv === 'string' && t.csv.startsWith('evidence/') && /\.csv$/.test(t.csv) && safeHref(t.csv) === t.csv,`${label}: неверное приложение трафика.`);
+          check(evidenceCsv(t.csv),`${label}: неверное приложение трафика.`);
           check(validPeriod(before) && validPeriod(after),`${label}: неверные итоги сравнения трафика.`);
           if (validPeriod(before) && validPeriod(after)) {
             check(day(before.to) + 1 === day(after.from) && day(before.to) - day(before.from) === day(after.to) - day(after.from),`${label}: периоды трафика должны быть последовательными и одинаковой длины.`);
